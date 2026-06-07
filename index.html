@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>LiftLog</title>
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #151515;
+    --surface2: #1e1e1e;
+    --surface3: #252525;
+    --border: #2a2a2a;
+    --text: #f0f0f0;
+    --text-muted: #888;
+    --text-dim: #555;
+    --accent: #4f8ef7;
+    --accent-dim: #1a3a6e;
+    --success: #4caf75;
+    --success-dim: #1a3a2a;
+    --danger: #e05454;
+    --gold: #f5c518;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    overscroll-behavior: none;
+  }
+
+  /* Header */
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+  }
+
+  .app-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--accent);
+  }
+
+  /* Date nav */
+  .date-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--bg);
+    position: sticky;
+    top: 56px;
+    z-index: 90;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .date-arrow {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s;
+    user-select: none;
+  }
+
+  .date-arrow:active { background: var(--surface2); }
+
+  .date-label {
+    flex: 1;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .date-label.today { color: var(--accent); }
+
+  /* Content */
+  .content {
+    padding: 12px 0 120px;
+  }
+
+  /* Exercise block */
+  .exercise-block {
+    margin: 0 12px 12px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .exercise-header {
+    display: flex;
+    align-items: center;
+    padding: 12px 12px 12px 14px;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .exercise-name {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.1px;
+  }
+
+  .exercise-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .exercise-menu-btn {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+  }
+
+  /* Set rows */
+  .sets-container { padding-bottom: 4px; }
+
+  .set-row {
+    display: flex;
+    align-items: center;
+    padding: 9px 12px 9px 28px;
+    gap: 8px;
+    position: relative;
+    overflow: hidden;
+    background: var(--surface);
+    transition: transform 0.25s ease, background 0.15s;
+  }
+
+  .set-row.completed { background: var(--surface); }
+
+  .set-row.completed .set-weight,
+  .set-row.completed .set-reps,
+  .set-row.completed .set-x { color: var(--text-muted); }
+
+  .set-row.swipe-active { }
+
+  .set-delete-bg {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 80px;
+    background: var(--danger);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .set-row-inner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+    transition: transform 0.25s ease;
+  }
+
+  .set-num {
+    font-size: 12px;
+    color: var(--text-dim);
+    width: 16px;
+    text-align: right;
+    flex-shrink: 0;
+    margin-left: -16px;
+    margin-right: 8px;
+  }
+
+  .set-weight {
+    font-size: 15px;
+    font-weight: 500;
+    min-width: 60px;
+  }
+
+  .set-x {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .set-reps {
+    font-size: 15px;
+    font-weight: 500;
+    flex: 1;
+  }
+
+  .set-pr {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold);
+    background: rgba(245,197,24,0.12);
+    padding: 1px 5px;
+    border-radius: 3px;
+    letter-spacing: 0.5px;
+  }
+
+  .set-check {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: transparent;
+    flex-shrink: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    margin-left: auto;
+  }
+
+  .set-row.completed .set-check {
+    border-color: var(--success);
+    background: var(--success);
+  }
+
+  .set-check svg { display: none; }
+  .set-row.completed .set-check svg { display: block; }
+
+  /* Add set */
+  .add-set-row {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px 8px 28px;
+    gap: 8px;
+  }
+
+  .input-weight, .input-reps {
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 15px;
+    padding: 7px 10px;
+    outline: none;
+    width: 72px;
+    text-align: center;
+    -moz-appearance: textfield;
+  }
+
+  .input-weight::-webkit-outer-spin-button,
+  .input-weight::-webkit-inner-spin-button,
+  .input-reps::-webkit-outer-spin-button,
+  .input-reps::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .input-weight:focus, .input-reps:focus {
+    border-color: var(--accent);
+  }
+
+  .add-set-x { font-size: 13px; color: var(--text-muted); }
+
+  .btn-add-set {
+    margin-left: auto;
+    height: 32px;
+    padding: 0 14px;
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+
+  .btn-add-set:active { background: var(--accent); color: #fff; }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 0 0 0 28px;
+  }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 64px 32px;
+    color: var(--text-muted);
+  }
+
+  .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-title { font-size: 18px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+  .empty-sub { font-size: 14px; }
+
+  /* FAB */
+  .fab {
+    position: fixed;
+    bottom: 28px;
+    right: 20px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 28px;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 20px rgba(79,142,247,0.4);
+    z-index: 200;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+
+  .fab:active { transform: scale(0.93); box-shadow: 0 2px 10px rgba(79,142,247,0.3); }
+
+  /* Modal overlay */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 300;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal {
+    background: var(--surface);
+    border-radius: 16px 16px 0 0;
+    width: 100%;
+    max-width: 480px;
+    padding: 0 0 env(safe-area-inset-bottom, 0);
+    transform: translateY(100%);
+    transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+    max-height: 85dvh;
+    overflow-y: auto;
+  }
+
+  .modal-overlay.open .modal {
+    transform: translateY(0);
+  }
+
+  .modal-handle {
+    width: 36px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 10px auto 4px;
+  }
+
+  .modal-title {
+    font-size: 17px;
+    font-weight: 700;
+    padding: 12px 20px 8px;
+  }
+
+  .modal-search {
+    margin: 8px 16px;
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+    width: calc(100% - 32px);
+  }
+
+  .modal-search:focus { border-color: var(--accent); }
+
+  .exercise-list-modal {
+    padding: 4px 0 8px;
+  }
+
+  .exercise-list-item {
+    padding: 13px 20px;
+    font-size: 15px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .exercise-list-item:last-child { border-bottom: none; }
+  .exercise-list-item:active { background: var(--surface2); }
+
+  .exercise-list-item .category-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .new-exercise-item {
+    padding: 13px 20px;
+    font-size: 15px;
+    cursor: pointer;
+    color: var(--accent);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .new-exercise-item:active { background: var(--surface2); }
+
+  /* Context menu */
+  .ctx-menu {
+    position: fixed;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    z-index: 400;
+    min-width: 160px;
+    overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    opacity: 0;
+    transform: scale(0.9);
+    transition: opacity 0.15s, transform 0.15s;
+    pointer-events: none;
+  }
+
+  .ctx-menu.open {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: all;
+  }
+
+  .ctx-item {
+    padding: 13px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .ctx-item:not(:last-child) { border-bottom: 1px solid var(--border); }
+  .ctx-item:active { background: var(--surface3); }
+  .ctx-item.danger { color: var(--danger); }
+
+  /* Date picker */
+  .date-picker-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+  }
+
+  .date-picker-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .date-picker-box {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 16px;
+    width: 320px;
+  }
+
+  .date-picker-box input[type="date"] {
+    width: 100%;
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 16px;
+    padding: 10px;
+    outline: none;
+    color-scheme: dark;
+  }
+
+  .date-picker-box .dp-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+
+  .date-picker-btns {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .dp-btn {
+    flex: 1;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+  }
+
+  .dp-btn.cancel { background: var(--surface3); color: var(--text-muted); }
+  .dp-btn.confirm { background: var(--accent); color: #fff; }
+
+  /* Edit set modal */
+  .edit-modal {
+    background: var(--surface);
+    border-radius: 16px 16px 0 0;
+    width: 100%;
+    max-width: 480px;
+    padding: 0 16px env(safe-area-inset-bottom, 16px);
+    transform: translateY(100%);
+    transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .modal-overlay.open .edit-modal {
+    transform: translateY(0);
+  }
+
+  .edit-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+  }
+
+  .edit-label {
+    font-size: 14px;
+    color: var(--text-muted);
+    width: 60px;
+  }
+
+  .edit-input {
+    flex: 1;
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 16px;
+    padding: 10px 12px;
+    outline: none;
+    -moz-appearance: textfield;
+  }
+
+  .edit-input::-webkit-outer-spin-button,
+  .edit-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .edit-input:focus { border-color: var(--accent); }
+
+  .edit-save-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    margin: 8px 0 0;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 100px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    z-index: 1000;
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Swipe delete overlay */
+  .swipe-hint {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-align: center;
+    padding: 6px;
+  }
+
+  /* Volume badge */
+  .volume-badge {
+    font-size: 11px;
+    color: var(--text-muted);
+    padding: 2px 6px;
+    background: var(--surface3);
+    border-radius: 4px;
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-title">LiftLog</div>
+  <div style="font-size:13px;color:var(--text-muted)" id="totalVolume"></div>
+</header>
+
+<div class="date-nav">
+  <button class="date-arrow" id="prevDay">&#8249;</button>
+  <div class="date-label" id="dateLabel" onclick="openDatePicker()"></div>
+  <button class="date-arrow" id="nextDay">&#8250;</button>
+</div>
+
+<div class="content" id="content"></div>
+
+<button class="fab" id="fab">+</button>
+
+<!-- Add exercise modal -->
+<div class="modal-overlay" id="addExModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Add Exercise</div>
+    <input class="modal-search" id="exSearch" placeholder="Search exercises…" autocomplete="off" autocorrect="off" spellcheck="false">
+    <div class="exercise-list-modal" id="exList"></div>
+    <div class="new-exercise-item" id="newExItem" style="display:none">
+      <span style="font-size:18px">+</span>
+      <span id="newExLabel"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Edit set modal -->
+<div class="modal-overlay" id="editSetModal">
+  <div class="edit-modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Edit Set</div>
+    <div class="edit-row">
+      <div class="edit-label">Weight</div>
+      <input class="edit-input" id="editWeight" type="number" inputmode="decimal" placeholder="lbs">
+    </div>
+    <div class="edit-row">
+      <div class="edit-label">Reps</div>
+      <input class="edit-input" id="editReps" type="number" inputmode="numeric" placeholder="reps">
+    </div>
+    <button class="edit-save-btn" id="editSaveBtn">Save</button>
+  </div>
+</div>
+
+<!-- Context menu -->
+<div class="ctx-menu" id="ctxMenu">
+  <div class="ctx-item" id="ctxEdit">✏️ Edit set</div>
+  <div class="ctx-item danger" id="ctxDelete">🗑 Delete set</div>
+</div>
+
+<!-- Date picker -->
+<div class="date-picker-overlay" id="dpOverlay" onclick="closeDatePicker(event)">
+  <div class="date-picker-box">
+    <div class="dp-title">Go to date</div>
+    <input type="date" id="dpInput">
+    <div class="date-picker-btns">
+      <button class="dp-btn cancel" onclick="closeDatePickerCancel()">Cancel</button>
+      <button class="dp-btn confirm" onclick="confirmDatePicker()">Go</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── Data ───────────────────────────────────────────────────────────────────
+
+const STORAGE_KEY = 'liftlog_v2';
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+  catch { return {}; }
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+// ─── State ──────────────────────────────────────────────────────────────────
+
+let data = loadData();
+let currentDate = todayKey();
+let editingSet = null; // { dateKey, exIdx, setIdx }
+let ctxTarget = null;
+
+function todayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function dateFromKey(k) {
+  const [y, m, d] = k.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function keyFromDate(d) {
+  return d.toISOString().slice(0, 10);
+}
+
+function fmtDate(k) {
+  const d = dateFromKey(k);
+  return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+}
+
+// ─── Exercise library ────────────────────────────────────────────────────────
+
+const LIBRARY = [
+  { name: 'Bench Press', color: '#e05454' },
+  { name: 'Squat', color: '#4f8ef7' },
+  { name: 'Deadlift', color: '#4caf75' },
+  { name: 'Overhead Press', color: '#e05454' },
+  { name: 'Barbell Row', color: '#4f8ef7' },
+  { name: 'Pull-ups', color: '#9c6ef7' },
+  { name: 'Dips', color: '#9c6ef7' },
+  { name: 'Incline Bench Press', color: '#e05454' },
+  { name: 'Romanian Deadlift', color: '#4caf75' },
+  { name: 'Leg Press', color: '#4caf75' },
+  { name: 'Lat Pulldown', color: '#9c6ef7' },
+  { name: 'Cable Row', color: '#4f8ef7' },
+  { name: 'Bicep Curl', color: '#f5a623' },
+  { name: 'Tricep Pushdown', color: '#f5a623' },
+  { name: 'Leg Curl', color: '#4caf75' },
+  { name: 'Leg Extension', color: '#4caf75' },
+  { name: 'Calf Raise', color: '#4caf75' },
+  { name: 'Face Pull', color: '#e05454' },
+  { name: 'Lateral Raise', color: '#e05454' },
+  { name: 'Front Raise', color: '#e05454' },
+  { name: 'Shrug', color: '#4f8ef7' },
+  { name: 'Hip Thrust', color: '#4caf75' },
+  { name: 'Lunges', color: '#4caf75' },
+  { name: 'Hack Squat', color: '#4caf75' },
+  { name: 'Bulgarian Split Squat', color: '#4caf75' },
+  { name: 'Chest Fly', color: '#e05454' },
+  { name: 'Skull Crusher', color: '#f5a623' },
+  { name: 'Hammer Curl', color: '#f5a623' },
+  { name: 'Preacher Curl', color: '#f5a623' },
+  { name: 'Close Grip Bench', color: '#e05454' },
+  { name: 'T-Bar Row', color: '#4f8ef7' },
+  { name: 'Cable Fly', color: '#e05454' },
+  { name: 'Pendlay Row', color: '#4f8ef7' },
+  { name: 'Good Morning', color: '#4caf75' },
+];
+
+// ─── PR tracking ─────────────────────────────────────────────────────────────
+
+function getExercisePRs() {
+  const prs = {};
+  Object.entries(data).forEach(([dk, day]) => {
+    (day.exercises || []).forEach(ex => {
+      (ex.sets || []).forEach(set => {
+        if (!set.weight || !set.reps) return;
+        const vol = set.weight * set.reps;
+        if (!prs[ex.name] || vol > prs[ex.name]) prs[ex.name] = vol;
+      });
+    });
+  });
+  return prs;
+}
+
+function isPR(exName, set, excludeDateKey, excludeExIdx, excludeSetIdx) {
+  if (!set.weight || !set.reps) return false;
+  const vol = set.weight * set.reps;
+  // Check if this is the best for this exercise (excluding current entry)
+  let best = 0;
+  Object.entries(data).forEach(([dk, day]) => {
+    (day.exercises || []).forEach((ex, ei) => {
+      if (ex.name !== exName) return;
+      (ex.sets || []).forEach((s, si) => {
+        if (dk === excludeDateKey && ei === excludeExIdx && si === excludeSetIdx) return;
+        if (!s.weight || !s.reps) return;
+        const v = s.weight * s.reps;
+        if (v > best) best = v;
+      });
+    });
+  });
+  return vol > best;
+}
+
+// ─── Render ──────────────────────────────────────────────────────────────────
+
+function render() {
+  const day = data[currentDate] || { exercises: [] };
+  const exercises = day.exercises || [];
+
+  // Date label
+  const lbl = document.getElementById('dateLabel');
+  lbl.textContent = fmtDate(currentDate);
+  lbl.className = 'date-label' + (currentDate === todayKey() ? ' today' : '');
+
+  // Total volume
+  let totalVol = 0;
+  exercises.forEach(ex => {
+    (ex.sets || []).forEach(s => { if (s.weight && s.reps) totalVol += s.weight * s.reps; });
+  });
+  document.getElementById('totalVolume').textContent = totalVol > 0 ? totalVol.toLocaleString() + ' lbs' : '';
+
+  const content = document.getElementById('content');
+
+  if (exercises.length === 0) {
+    content.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🏋️</div>
+        <div class="empty-title">No exercises logged</div>
+        <div class="empty-sub">Tap + to add your first exercise</div>
+      </div>`;
+    return;
+  }
+
+  content.innerHTML = '';
+  exercises.forEach((ex, exIdx) => {
+    const block = document.createElement('div');
+    block.className = 'exercise-block';
+    block.dataset.exIdx = exIdx;
+
+    const sets = ex.sets || [];
+    const completedCount = sets.filter(s => s.completed).length;
+    const metaText = sets.length ? `${completedCount}/${sets.length} sets` : '';
+
+    block.innerHTML = `
+      <div class="exercise-header" data-exidx="${exIdx}">
+        <div class="exercise-name">${escHtml(ex.name)}</div>
+        ${metaText ? `<div class="exercise-meta">${metaText}</div>` : ''}
+        <div class="exercise-menu-btn" data-exmenu="${exIdx}">•••</div>
+      </div>
+      <div class="sets-container" id="sets-${exIdx}"></div>
+      <div class="divider"></div>
+      <div class="add-set-row">
+        <input class="input-weight" type="number" inputmode="decimal" placeholder="lbs" id="w-${exIdx}">
+        <span class="add-set-x">×</span>
+        <input class="input-reps" type="number" inputmode="numeric" placeholder="reps" id="r-${exIdx}">
+        <button class="btn-add-set" data-addset="${exIdx}">Add Set</button>
+      </div>
+    `;
+
+    content.appendChild(block);
+
+    // Render sets
+    const setsContainer = document.getElementById('sets-' + exIdx);
+    sets.forEach((set, setIdx) => {
+      const row = buildSetRow(ex.name, set, exIdx, setIdx);
+      setsContainer.appendChild(row);
+    });
+
+    // Pre-fill last weight/reps
+    if (sets.length > 0) {
+      const last = sets[sets.length - 1];
+      if (last.weight) document.getElementById('w-' + exIdx).value = last.weight;
+      if (last.reps) document.getElementById('r-' + exIdx).value = last.reps;
+    }
+  });
+
+  attachHandlers();
+}
+
+function buildSetRow(exName, set, exIdx, setIdx) {
+  const row = document.createElement('div');
+  row.className = 'set-row' + (set.completed ? ' completed' : '');
+  row.dataset.exIdx = exIdx;
+  row.dataset.setIdx = setIdx;
+
+  const prBadge = isPR(exName, set, currentDate, exIdx, setIdx)
+    ? '<span class="set-pr">PR</span>' : '';
+
+  row.innerHTML = `
+    <div class="set-delete-bg">Delete</div>
+    <div class="set-row-inner">
+      <span class="set-num">${setIdx + 1}</span>
+      <span class="set-weight">${set.weight ? set.weight + ' lbs' : '—'}</span>
+      <span class="set-x">×</span>
+      <span class="set-reps">${set.reps ? set.reps + ' reps' : '—'}</span>
+      ${prBadge}
+    </div>
+    <div class="set-check" data-check="${exIdx}-${setIdx}">
+      <svg width="12" height="10" viewBox="0 0 12 10" fill="none">
+        <path d="M1 5l3.5 3.5L11 1" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  `;
+
+  attachSwipeToDelete(row, exIdx, setIdx);
+  return row;
+}
+
+function attachSwipeToDelete(row, exIdx, setIdx) {
+  let startX = 0, startY = 0, dx = 0;
+  let swiping = false;
+  const inner = row.querySelector('.set-row-inner');
+  const bg = row.querySelector('.set-delete-bg');
+  const THRESHOLD = 80;
+
+  row.addEventListener('touchstart', e => {
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    dx = 0;
+    swiping = false;
+  }, { passive: true });
+
+  row.addEventListener('touchmove', e => {
+    const cx = e.touches[0].clientX;
+    const cy = e.touches[0].clientY;
+    dx = cx - startX;
+    const dy = cy - startY;
+    if (!swiping && Math.abs(dy) > Math.abs(dx)) return;
+    if (dx > 0) { dx = 0; return; }
+    swiping = true;
+    e.preventDefault();
+    const offset = Math.min(0, Math.max(-THRESHOLD * 1.4, dx));
+    inner.style.transform = `translateX(${offset}px)`;
+    bg.style.opacity = Math.min(1, -offset / THRESHOLD);
+  }, { passive: false });
+
+  row.addEventListener('touchend', () => {
+    if (-dx >= THRESHOLD) {
+      inner.style.transform = 'translateX(-100%)';
+      bg.style.opacity = '1';
+      setTimeout(() => deleteSet(exIdx, setIdx), 200);
+    } else {
+      inner.style.transform = '';
+      bg.style.opacity = '0';
+    }
+    swiping = false;
+  });
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── Handlers ────────────────────────────────────────────────────────────────
+
+function attachHandlers() {
+  // Check buttons
+  document.querySelectorAll('.set-check').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [ei, si] = btn.dataset.check.split('-').map(Number);
+      toggleSet(ei, si);
+    });
+  });
+
+  // Add set buttons
+  document.querySelectorAll('[data-addset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ei = parseInt(btn.dataset.addset);
+      addSet(ei);
+    });
+  });
+
+  // Enter key on weight/reps inputs
+  document.querySelectorAll('.input-weight, .input-reps').forEach(inp => {
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        const idx = inp.id.split('-')[1];
+        addSet(parseInt(idx));
+      }
+    });
+  });
+
+  // Exercise menu
+  document.querySelectorAll('[data-exmenu]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const ei = parseInt(btn.dataset.exmenu);
+      showExerciseMenu(ei, btn);
+    });
+  });
+
+  // Set row long press → context menu
+  document.querySelectorAll('.set-row').forEach(row => {
+    let pressTimer;
+    row.addEventListener('touchstart', e => {
+      pressTimer = setTimeout(() => {
+        const ei = parseInt(row.dataset.exIdx);
+        const si = parseInt(row.dataset.setIdx);
+        showSetCtxMenu(ei, si, e.touches[0]);
+      }, 600);
+    }, { passive: true });
+    row.addEventListener('touchend', () => clearTimeout(pressTimer));
+    row.addEventListener('touchmove', () => clearTimeout(pressTimer));
+    row.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      const ei = parseInt(row.dataset.exIdx);
+      const si = parseInt(row.dataset.setIdx);
+      showSetCtxMenu(ei, si, e);
+    });
+  });
+}
+
+// ─── Actions ─────────────────────────────────────────────────────────────────
+
+function toggleSet(exIdx, setIdx) {
+  const ex = data[currentDate]?.exercises?.[exIdx];
+  if (!ex) return;
+  ex.sets[setIdx].completed = !ex.sets[setIdx].completed;
+  saveData(data);
+  render();
+}
+
+function addSet(exIdx) {
+  const wEl = document.getElementById('w-' + exIdx);
+  const rEl = document.getElementById('r-' + exIdx);
+  const w = parseFloat(wEl.value);
+  const r = parseInt(rEl.value);
+  if (isNaN(w) || isNaN(r) || w <= 0 || r <= 0) {
+    showToast('Enter weight and reps');
+    return;
+  }
+  if (!data[currentDate]) data[currentDate] = { exercises: [] };
+  const set = { weight: w, reps: r, completed: false };
+  data[currentDate].exercises[exIdx].sets.push(set);
+  saveData(data);
+  render();
+  // Refocus weight input after add
+  setTimeout(() => {
+    const w2 = document.getElementById('w-' + exIdx);
+    if (w2) w2.focus();
+  }, 50);
+}
+
+function deleteSet(exIdx, setIdx) {
+  const ex = data[currentDate]?.exercises?.[exIdx];
+  if (!ex) return;
+  ex.sets.splice(setIdx, 1);
+  if (ex.sets.length === 0 && ex.autoAdded) {
+    data[currentDate].exercises.splice(exIdx, 1);
+  }
+  saveData(data);
+  render();
+  showToast('Set deleted');
+}
+
+function deleteExercise(exIdx) {
+  if (!data[currentDate]) return;
+  data[currentDate].exercises.splice(exIdx, 1);
+  saveData(data);
+  render();
+}
+
+// ─── Exercise menu ───────────────────────────────────────────────────────────
+
+let exMenuTarget = null;
+
+function showExerciseMenu(exIdx, anchor) {
+  exMenuTarget = exIdx;
+  const menu = document.getElementById('ctxMenu');
+  document.getElementById('ctxEdit').textContent = '✏️ Rename exercise';
+  document.getElementById('ctxEdit').onclick = () => {
+    hideCtxMenu();
+    renameExercise(exIdx);
+  };
+  document.getElementById('ctxDelete').textContent = '🗑 Delete exercise';
+  document.getElementById('ctxDelete').onclick = () => {
+    hideCtxMenu();
+    deleteExercise(exIdx);
+  };
+  positionMenu(menu, anchor.getBoundingClientRect());
+}
+
+function showSetCtxMenu(exIdx, setIdx, pos) {
+  const menu = document.getElementById('ctxMenu');
+  document.getElementById('ctxEdit').textContent = '✏️ Edit set';
+  document.getElementById('ctxEdit').onclick = () => {
+    hideCtxMenu();
+    openEditSet(exIdx, setIdx);
+  };
+  document.getElementById('ctxDelete').textContent = '🗑 Delete set';
+  document.getElementById('ctxDelete').onclick = () => {
+    hideCtxMenu();
+    deleteSet(exIdx, setIdx);
+  };
+  positionMenu(menu, { left: pos.clientX, top: pos.clientY, right: pos.clientX, bottom: pos.clientY });
+}
+
+function positionMenu(menu, rect) {
+  menu.style.top = '';
+  menu.style.bottom = '';
+  menu.style.left = '';
+  menu.style.right = '';
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const mw = 180;
+  const mh = 100;
+  let left = rect.left;
+  let top = rect.bottom + 4;
+  if (left + mw > vw - 8) left = vw - mw - 8;
+  if (top + mh > vh - 8) top = rect.top - mh - 4;
+  menu.style.left = left + 'px';
+  menu.style.top = top + 'px';
+  menu.classList.add('open');
+
+  setTimeout(() => {
+    document.addEventListener('click', hideCtxMenu, { once: true });
+    document.addEventListener('touchend', hideCtxMenu, { once: true });
+  }, 10);
+}
+
+function hideCtxMenu() {
+  document.getElementById('ctxMenu').classList.remove('open');
+}
+
+// ─── Edit set ────────────────────────────────────────────────────────────────
+
+function openEditSet(exIdx, setIdx) {
+  const set = data[currentDate]?.exercises?.[exIdx]?.sets?.[setIdx];
+  if (!set) return;
+  editingSet = { exIdx, setIdx };
+  document.getElementById('editWeight').value = set.weight || '';
+  document.getElementById('editReps').value = set.reps || '';
+  openModal('editSetModal');
+}
+
+document.getElementById('editSaveBtn').addEventListener('click', () => {
+  if (!editingSet) return;
+  const w = parseFloat(document.getElementById('editWeight').value);
+  const r = parseInt(document.getElementById('editReps').value);
+  if (isNaN(w) || isNaN(r)) return;
+  const set = data[currentDate].exercises[editingSet.exIdx].sets[editingSet.setIdx];
+  set.weight = w;
+  set.reps = r;
+  saveData(data);
+  closeModal('editSetModal');
+  editingSet = null;
+  render();
+});
+
+// ─── Rename exercise ─────────────────────────────────────────────────────────
+
+function renameExercise(exIdx) {
+  const ex = data[currentDate]?.exercises?.[exIdx];
+  if (!ex) return;
+  const name = prompt('Rename exercise:', ex.name);
+  if (name && name.trim()) {
+    ex.name = name.trim();
+    saveData(data);
+    render();
+  }
+}
+
+// ─── Add exercise modal ───────────────────────────────────────────────────────
+
+document.getElementById('fab').addEventListener('click', () => openModal('addExModal'));
+
+document.getElementById('addExModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('addExModal')) closeModal('addExModal');
+});
+document.getElementById('editSetModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('editSetModal')) closeModal('editSetModal');
+});
+
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  if (id === 'addExModal') {
+    document.getElementById('exSearch').value = '';
+    renderExList('');
+    setTimeout(() => document.getElementById('exSearch').focus(), 300);
+  }
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+document.getElementById('exSearch').addEventListener('input', e => {
+  renderExList(e.target.value.trim());
+});
+
+function renderExList(q) {
+  const ql = q.toLowerCase();
+  const day = data[currentDate] || { exercises: [] };
+  const existing = (day.exercises || []).map(e => e.name.toLowerCase());
+
+  let items = LIBRARY.filter(e => e.name.toLowerCase().includes(ql) && !existing.includes(e.name.toLowerCase()));
+  // Also include custom exercises from data
+  const customNames = new Set();
+  Object.values(data).forEach(d => {
+    (d.exercises || []).forEach(ex => {
+      if (!LIBRARY.find(l => l.name === ex.name)) customNames.add(ex.name);
+    });
+  });
+  const customs = [...customNames]
+    .filter(n => n.toLowerCase().includes(ql) && !existing.includes(n.toLowerCase()))
+    .map(n => ({ name: n, color: '#888' }));
+
+  const all = [...items, ...customs];
+
+  const listEl = document.getElementById('exList');
+  listEl.innerHTML = '';
+  all.slice(0, 20).forEach(ex => {
+    const el = document.createElement('div');
+    el.className = 'exercise-list-item';
+    el.innerHTML = `<span class="category-dot" style="background:${ex.color}"></span>${escHtml(ex.name)}`;
+    el.addEventListener('click', () => {
+      addExercise(ex.name);
+      closeModal('addExModal');
+    });
+    listEl.appendChild(el);
+  });
+
+  const newItem = document.getElementById('newExItem');
+  if (q && !LIBRARY.find(e => e.name.toLowerCase() === q.toLowerCase()) && !existing.includes(q.toLowerCase())) {
+    document.getElementById('newExLabel').textContent = 'Add "' + q + '"';
+    newItem.style.display = 'flex';
+    newItem.onclick = () => {
+      addExercise(q);
+      closeModal('addExModal');
+    };
+  } else {
+    newItem.style.display = 'none';
+  }
+}
+
+function addExercise(name) {
+  if (!data[currentDate]) data[currentDate] = { exercises: [] };
+  data[currentDate].exercises.push({ name, sets: [] });
+  saveData(data);
+  render();
+  showToast('Added ' + name);
+}
+
+// ─── Date navigation ─────────────────────────────────────────────────────────
+
+document.getElementById('prevDay').addEventListener('click', () => {
+  const d = dateFromKey(currentDate);
+  d.setDate(d.getDate() - 1);
+  currentDate = keyFromDate(d);
+  render();
+});
+
+document.getElementById('nextDay').addEventListener('click', () => {
+  const d = dateFromKey(currentDate);
+  d.setDate(d.getDate() + 1);
+  currentDate = keyFromDate(d);
+  render();
+});
+
+function openDatePicker() {
+  document.getElementById('dpInput').value = currentDate;
+  document.getElementById('dpOverlay').classList.add('open');
+}
+
+function closeDatePicker(e) {
+  if (e.target === document.getElementById('dpOverlay')) closeDatePickerCancel();
+}
+
+function closeDatePickerCancel() {
+  document.getElementById('dpOverlay').classList.remove('open');
+}
+
+function confirmDatePicker() {
+  const val = document.getElementById('dpInput').value;
+  if (val) currentDate = val;
+  closeDatePickerCancel();
+  render();
+}
+
+// ─── Toast ───────────────────────────────────────────────────────────────────
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ─── Keyboard shortcuts ──────────────────────────────────────────────────────
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft' && !e.target.matches('input,textarea')) {
+    document.getElementById('prevDay').click();
+  } else if (e.key === 'ArrowRight' && !e.target.matches('input,textarea')) {
+    document.getElementById('nextDay').click();
+  } else if (e.key === 'Escape') {
+    closeModal('addExModal');
+    closeModal('editSetModal');
+    closeDatePickerCancel();
+    hideCtxMenu();
+  }
+});
+
+// ─── Init ────────────────────────────────────────────────────────────────────
+
+render();
+</script>
+</body>
+</html>
